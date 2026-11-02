@@ -21,8 +21,8 @@ void TIMG8_IRQHandler();
 // Add global variables here as needed.
 
 uint32_t enc_total_events;
-int32_t enc_counts_track;
-int32_t enc_counts;
+int32_t enc_counts_track; //
+int32_t enc_counts; //
 uint8_t enc_flag;
 
 int main() {      /// Main Function ///
