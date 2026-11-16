@@ -238,6 +238,23 @@ void timerInit(){
 //// Encoder ISR: Function copied from Activity 11.
 //// Significant modifications made, some marked with //++ (start) //-- (end) comments
 //// Original variables changed to be {original_name}_L to denote left wheel
+
+void TIMG6_IRQHandler(){
+    uint32_t ints = Timers_getPendingInterrupts(TIMG6);
+    if(ints & TIMER_INTSRC_ZERO){ // Interrupt for timer reset
+        Timers_clearInterrupt(TIMG6,TIMER_INTSRC_ZERO);
+        enc_counts_track_L += 65536;
+        if(enc_counts_track_L >= 2e6){
+            enc_counts_track_L = 2e6;
+            enc_counts_R = 2e6;  // <---Should be 'enc_counts_L'
+        }
+        enc_counts_track_R += 65536;
+        if(enc_counts_track_R >= 2e6){
+            enc_counts_track_R = 2e6;
+            enc_counts_R = 2e6;
+        }
+    }
+}
 void TIMG6_IRQHandler(){
     uint32_t ints = Timers_getPendingInterrupts(TIMG6);
     if(ints & TIMER_INTSRC_ZERO){ // Interrupt for timer reset
