@@ -239,7 +239,7 @@ void timerInit(){
 //// Significant modifications made, some marked with //++ (start) //-- (end) comments
 //// Original variables changed to be {original_name}_L to denote left wheel
 
-void TIMG6_IRQHandler(){
+/*void TIMG6_IRQHandler(){
     uint32_t ints = Timers_getPendingInterrupts(TIMG6);
     if(ints & TIMER_INTSRC_ZERO){ // Interrupt for timer reset
         Timers_clearInterrupt(TIMG6,TIMER_INTSRC_ZERO);
@@ -254,7 +254,7 @@ void TIMG6_IRQHandler(){
             enc_counts_R = 2e6;
         }
     }
-}
+}*/
 void TIMG6_IRQHandler(){
     uint32_t ints = Timers_getPendingInterrupts(TIMG6);
     if(ints & TIMER_INTSRC_ZERO){ // Interrupt for timer reset
