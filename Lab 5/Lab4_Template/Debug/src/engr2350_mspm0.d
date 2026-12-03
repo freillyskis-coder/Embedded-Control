@@ -1,7 +1,7 @@
 # FIXED
 
 src/engr2350_mspm0.o: ../src/engr2350_mspm0.c \
- C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 4/Lab4_Template/inc/engr2350_mspm0.h \
+ C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 5/Lab4_Template/inc/engr2350_mspm0.h \
  C:/ti/mspm0_sdk_2_11_00_07/source/ti/devices/msp/msp.h \
  C:/ti/mspm0_sdk_2_11_00_07/source/ti/devices/DeviceFamily.h \
  C:/ti/mspm0_sdk_2_11_00_07/source/ti/devices/msp/m0p/mspm0g350x.h \
@@ -84,12 +84,12 @@ src/engr2350_mspm0.o: ../src/engr2350_mspm0.c \
  C:/ti/mspm0_sdk_2_11_00_07/source/ti/driverlib/dl_wwdt.h \
  C:/ti/mspm0_sdk_2_11_00_07/source/ti/driverlib/m0p/dl_interrupt.h \
  C:/ti/mspm0_sdk_2_11_00_07/source/ti/driverlib/m0p/dl_systick.h \
- C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 4/Lab4_Template/inc/engr2350_gpio.h \
- C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 4/Lab4_Template/inc/engr2350_pfmap.h \
- C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 4/Lab4_Template/inc/engr2350_timers.h \
- C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 4/Lab4_Template/inc/engr2350_analog.h \
- C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 4/Lab4_Template/inc/engr2350_i2c.h
-C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 4/Lab4_Template/inc/engr2350_mspm0.h:
+ C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 5/Lab4_Template/inc/engr2350_gpio.h \
+ C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 5/Lab4_Template/inc/engr2350_pfmap.h \
+ C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 5/Lab4_Template/inc/engr2350_timers.h \
+ C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 5/Lab4_Template/inc/engr2350_analog.h \
+ C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 5/Lab4_Template/inc/engr2350_i2c.h
+C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 5/Lab4_Template/inc/engr2350_mspm0.h:
 C:/ti/mspm0_sdk_2_11_00_07/source/ti/devices/msp/msp.h:
 C:/ti/mspm0_sdk_2_11_00_07/source/ti/devices/DeviceFamily.h:
 C:/ti/mspm0_sdk_2_11_00_07/source/ti/devices/msp/m0p/mspm0g350x.h:
@@ -172,8 +172,8 @@ C:/ti/mspm0_sdk_2_11_00_07/source/ti/driverlib/dl_vref.h:
 C:/ti/mspm0_sdk_2_11_00_07/source/ti/driverlib/dl_wwdt.h:
 C:/ti/mspm0_sdk_2_11_00_07/source/ti/driverlib/m0p/dl_interrupt.h:
 C:/ti/mspm0_sdk_2_11_00_07/source/ti/driverlib/m0p/dl_systick.h:
-C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 4/Lab4_Template/inc/engr2350_gpio.h:
-C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 4/Lab4_Template/inc/engr2350_pfmap.h:
-C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 4/Lab4_Template/inc/engr2350_timers.h:
-C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 4/Lab4_Template/inc/engr2350_analog.h:
-C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 4/Lab4_Template/inc/engr2350_i2c.h:
+C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 5/Lab4_Template/inc/engr2350_gpio.h:
+C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 5/Lab4_Template/inc/engr2350_pfmap.h:
+C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 5/Lab4_Template/inc/engr2350_timers.h:
+C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 5/Lab4_Template/inc/engr2350_analog.h:
+C:/Users/Finnian\ Reilly/Desktop/Emb\ Con\ Code/Lab\ 5/Lab4_Template/inc/engr2350_i2c.h:

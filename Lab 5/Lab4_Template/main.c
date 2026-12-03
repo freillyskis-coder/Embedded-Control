@@ -1,6 +1,6 @@
 ////////////////////////////////////////////////////////////////////////
 //** ENGR-2350 Lab4 Template Project
-//** NAME: Finnian Reilly
+//** NAME: Finnian Reilly and Marcus Gazda
 //** RIN: 662123514
 //** TEMPLATE VERSION: v.95 (2025-11-02)
 ////////////////////////////////////////////////////////////////////////
@@ -24,6 +24,12 @@
 void GPIOInit();
 void timerInit();
 void ADCInit();
+void I2CInit();
+uint16_t readCompassHeading();
+int8_t readCompassPitch();
+int16_t readAccelX();
+int16_t readAccelY();
+int16_t readAccelZ();
 
 Timers_TimerConfig t8cfg; // PWM Timer
 Timers_CompareConfig t8c1cfg; // PWM Outputs
@@ -42,102 +48,199 @@ uint32_t enc_counts_avg_L,enc_counts_avg_R; // enc_counts average over 6 iterati
 // END Variables copied from Lab 3
 
 bool flag_100ms = 0;
+uint8_t flag_10ms = 0;
+uint8_t i100ms_counter = 0;
 
-uint16_t adc0_val=0, adc1_val=0;
-float adc0_est=0, adc1_est=0;
+uint16_t desiredHeading;
 
+uint8_t onOff = 0;
 float leftDs, rightDs; //desired speeds
+float leftDist, rightDist;
 float leftErr, rightErr;
 float leftErrSum, rightErrSum;
 float leftVC, rightVC;
+float desiredSpeed;
+int8_t pitch;
+float currentDirection;
 float ki = 0.005;
+float speedDiff;
+float kp = 1;
 int16_t leftVCpwm, rightVCpwm;
 float leftMDC,rightMDC;
+float C = 0.61084722222; //mm per encoder event
+uint8_t flag_300ms = 0;
+int16_t accelZ;
+
 
 int main() {    //// Main Function ////
-  
+    
     sysInit();
     GPIOInit();
     timerInit();
     ADCInit();
+    I2CInit();
     
+    GPIO_setPins(GPIOB, GPIO_PIN26); //red
+    GPIO_clearPins(GPIOB, GPIO_PIN27);
+    GPIO_clearPins(GPIOB,GPIO_PIN15|GPIO_PIN16); //// MODIFIED: Disable motors
     while(1){
         leftMDC = 2000000/enc_counts_avg_L;
         rightMDC = 2000000/enc_counts_avg_R;
-        if(flag_100ms){
-            ADC_startConversion(ADC0);
-            ADC_startConversion(ADC1);
-            while(ADC_getStatus(ADC0) | ADC_getStatus(ADC1));
-            adc0_val = ADC_getResult(ADC0, 0);
-            adc1_val = ADC_getResult(ADC1, 0);
-            adc0_est = (float)adc0_val / 4095.0f * 100 - 50; //desired speed
-            adc1_est = (float)adc1_val / 4095.0f * 100 - 50; //desired direction
-
-            if(adc1_est > -8.33 & adc1_est < 8.33){
-                adc1_est = 0;
-            }
+        leftDist = C*enc_total_events_L;
+        rightDist = C*enc_total_events_R;
+        
+        pitch = readCompassPitch();
+        desiredSpeed = (pitch*50) / 45;
+        if(!onOff){
             
-            
-            // left wheel speed control
-            leftDs = adc0_est - adc1_est;
-            if(leftDs < -90) leftDs = -90;
-            if(leftDs > -10 & leftDs < 10) leftDs = 0;
-            if(leftDs > 90) leftDs = 90;
-
-            if(leftDs<0){
-                GPIO_setPins(GPIOB, GPIO_PIN8);
-                leftDs = -leftDs;
-            }
-            else if (leftDs>0){
-                GPIO_clearPins(GPIOB, GPIO_PIN8);
-            }
-            if(leftDs != 0){
-                leftErr = leftDs - leftMDC;
-                GPIO_setPins(GPIOB, GPIO_PIN15);
-                leftErrSum = leftErrSum + leftErr;
-                leftVC = leftDs + ki*leftErrSum;
+            if(desiredSpeed < 10 & desiredSpeed > -10){
+                accelZ = readAccelZ();
                 
+                if(accelZ > 1000){
+                    
+                    accelZ = readAccelZ();
+                    if(accelZ > 1000){
+                        onOff = 1;
+                        GPIO_setPins(GPIOB, GPIO_PIN27);
+                        GPIO_clearPins(GPIOB, GPIO_PIN26);
+                        delay_cycles(32e6); // 1s wait
+                    }
+                }
             }
-            else GPIO_clearPins(GPIOB, GPIO_PIN15);
-            
-            leftVCpwm = 10*leftVC -1;
-            if(leftVCpwm >= 1000) leftVCpwm = 999;
-            if(leftVCpwm < 0) leftVCpwm = 0;
-            Timers_setCCRValue(TIMG8, TIMER_CCR_CCR1, leftVCpwm);
-            
-            // Right wheel speed control
-            rightDs = adc0_est + adc1_est;
-            if(rightDs < -90) rightDs = -90;
-            if(rightDs > -10 & rightDs < 10) rightDs = 0;
-            if(rightDs > 90) rightDs = 90;
-
-            if(rightDs<0){
-                GPIO_setPins(GPIOB, GPIO_PIN0);
-                rightDs = -rightDs;
-            }
-            else if (rightDs>0){
-                GPIO_clearPins(GPIOB, GPIO_PIN0);
-            }
-            if(rightDs != 0){
-                rightErr = rightDs - rightMDC;
-                GPIO_setPins(GPIOB, GPIO_PIN16);
-                rightErrSum = rightErrSum + rightErr;
-                rightVC = rightDs + ki*rightErrSum;
-                
-            }
-            else {
-                GPIO_clearPins(GPIOB, GPIO_PIN16);
-                rightErrSum = 0;
-            }
-            rightVCpwm = 10*rightVC -1;
-            if(rightVCpwm >= 1000) rightVCpwm = 999;
-            if(rightVCpwm < 0) rightVCpwm = 0;
-            Timers_setCCRValue(TIMG8, TIMER_CCR_CCR0, rightVCpwm);
-            printf("adc0: %.0f  rightds:  %.0f rightMDC: %.0f  right err: %.0f  righterrsum: %.0f  rightvc: %.0f rightVCpwm: %d \n",adc0_est,rightDs,rightMDC, rightErr, rightErrSum, rightVC,rightVCpwm);
         }
+        else{
+            accelZ = readAccelZ();
+            if(desiredSpeed < 10 & desiredSpeed > -10){
+                if(accelZ < -500){
+                    i100ms_counter = 0;
+                    while(i100ms_counter<5);
+                    accelZ = readAccelZ();
+                    if(accelZ<-500){ //if so, transition to off
+                        onOff = 0;
+                        GPIO_setPins(GPIOB, GPIO_PIN26);
+                        GPIO_clearPins(GPIOB, GPIO_PIN27);
+                        delay_cycles(32e6);
+                    }
+                    
+                }
+            }
+        
+            if(flag_100ms){
+                flag_100ms = 0;
+                pitch = readCompassPitch();
+                desiredSpeed = (pitch*50) / 45;
+                if(desiredSpeed < 5 & desiredSpeed > -5) desiredSpeed = 0;
+                if(desiredSpeed > 50) desiredSpeed = 50;
+                if(desiredSpeed < -50) desiredSpeed = -50;
+                
+                uint16_t desiredHeading = readCompassHeading();
+                float deltaTheta = (leftDist - rightDist)*360/(2*3.1415*149); //finds change in heading from wheel distance difference
+                
+                currentDirection += deltaTheta;
+                if(currentDirection < 0) currentDirection +=360;
+                if(currentDirection > 360) currentDirection -= 360;
+                printf("heading: %u\tcurrentDirection: %f \n",desiredHeading,currentDirection);
+                //implement Kp
+                speedDiff = (desiredHeading - currentDirection)*kp; //error * kp, ccw direction
+                // left wheel speed control
+                leftDs = desiredSpeed;
+                
+                if(leftDs < -90) leftDs = -90;
+                if(leftDs > -10 & leftDs < 10) leftDs = 0;
+                if(leftDs > 90) leftDs = 90;
+                if(leftDs<0){
+                    GPIO_setPins(GPIOB, GPIO_PIN8);
+                    leftDs = -leftDs;
+                }
+                else if (leftDs>0){
+                    GPIO_clearPins(GPIOB, GPIO_PIN8);
+                }
+                if(leftDs != 0){
+                    leftErr = leftDs - leftMDC;
+                    GPIO_setPins(GPIOB, GPIO_PIN15);
+                    leftErrSum = leftErrSum + leftErr;
+                    leftVC = leftDs + ki*leftErrSum;
+                    
+                }
+                else GPIO_clearPins(GPIOB, GPIO_PIN15);
+                
+                
+                leftVCpwm = 10*leftVC -1;
+                if(leftVCpwm >= 1000) leftVCpwm = 999;
+                if(leftVCpwm < 0) leftVCpwm = 0;
+                Timers_setCCRValue(TIMG8, TIMER_CCR_CCR1, leftVCpwm);
+                
+                // Right wheel speed control
+                rightDs = desiredSpeed;
+                if(rightDs < -90) rightDs = -90;
+                if(rightDs > -10 & rightDs < 10) rightDs = 0;
+                if(rightDs > 90) rightDs = 90;
+
+                if(rightDs<0){
+                    GPIO_setPins(GPIOB, GPIO_PIN0);
+                    rightDs = -rightDs;
+                }
+                else if (rightDs>0){
+                    GPIO_clearPins(GPIOB, GPIO_PIN0);
+                }
+                if(rightDs != 0){ //this is the ki portion of the speed
+                    rightErr = rightDs - rightMDC;
+                    GPIO_setPins(GPIOB, GPIO_PIN16);
+                    rightErrSum = rightErrSum + rightErr;
+                    rightVC = rightDs + ki*rightErrSum;
+                    
+                }
+                else {
+                    GPIO_clearPins(GPIOB, GPIO_PIN16);
+                    rightErrSum = 0;
+                }
+                rightVCpwm = 10*rightVC - 1;
+                if(rightVCpwm >= 1000) rightVCpwm = 999;
+                if(rightVCpwm < 0) rightVCpwm = 0;
+                Timers_setCCRValue(TIMG8, TIMER_CCR_CCR0, rightVCpwm);
+            }
+    }
         
     }   
 }    //// End Main Function ////  
+
+void I2CInit(){
+    I2C_ControllerConfig config;
+    config.bitRate = 100000;
+    config.busclkRate = 32000000;
+    config.addrMode = I2C_ADDR_MODE_7BIT;
+    I2C_initController(I2C1, &config);
+}
+
+uint16_t readCompassHeading(){
+    uint8_t compassData[2];
+    I2C_readData(I2C1, 0x60, 2, compassData, 2);
+    return (compassData[0]<<8 | compassData[1]);
+}
+
+int8_t readCompassPitch(){
+    uint8_t compassData[1];
+    I2C_readData(I2C1, 0x60, 4, compassData, 1);
+    return (compassData[0]);
+}
+
+int16_t readAccelX(){
+    uint8_t accelData[2];
+    I2C_readData(I2C1, 0x60, 0x0C, accelData, 2);
+    return (accelData[0]<<8 | accelData[1]);
+}
+
+int16_t readAccelY(){
+    uint8_t accelData[2];
+    I2C_readData(I2C1, 0x60, 0x0E, accelData, 2);
+    return (accelData[0]<<8 | accelData[1]);
+}
+int16_t readAccelZ(){
+    uint8_t accelData[2];
+    I2C_readData(I2C1, 0x60, 0x10, accelData, 2);
+    uint16_t retVal = (accelData[0]<<8 | accelData[1]) - 960;
+    return (retVal);
+}
 
 void ADCInit(){
     // Add your ADC initialization code here
@@ -187,6 +290,11 @@ void GPIOInit(){
     // Enable the Encoder inputs to TIMG6_C0/C1
     GPIO_initPeripheralFunction(GPIOB,GPIO_PIN10|GPIO_PIN11,5); // function 5 for both, cooresponds to GPIO_PB10_PF_TIMG6_C0 and GPIO_PB11_PF_TIM6_C1, respectively
     //// END Copied from Lab 3
+
+    GPIO_initPeripheralFunction(GPIOA, GPIO_PIN15 | GPIO_PIN16, 4); //GPIO pins for SCL and SDA
+    GPIO_setOpenDrain(GPIOA, GPIO_PIN15 | GPIO_PIN16); 
+
+    GPIO_initDigitalOutput(GPIOB, GPIO_PIN26 | GPIO_PIN27);
 }
 
 void timerInit(){
@@ -222,12 +330,12 @@ void timerInit(){
     Timers_startTimer(TIMG6);
     //// END Copied from Activity 11
 
-    // 100ms timer
+    // 10ms timer
     t0cfg.mode = TIMER_MODE_PERIODIC_UP; // UP or DOWN
     t0cfg.clksrc = TIMER_CLOCK_LFCLK;
     t0cfg.clkdivratio = TIMER_CLOCK_DIVIDE_1;
     t0cfg.clkprescale = 0;
-    t0cfg.period = 3276;
+    t0cfg.period = 327;
     Timers_initTimer(TIMG0,&t0cfg); 
     Timers_enableInterrupt(TIMG0,TIMER_INTSRC_ZERO);
     NVIC_EnableIRQ(TIMG0_INT_IRQn);
@@ -297,5 +405,10 @@ void TIMG6_IRQHandler(){
 // 100 ms Timer ISR
 void TIMG0_IRQHandler(){
     Timers_getActiveInterrupt(TIMG0);
-    flag_100ms = 1;
+    flag_10ms = 1;
+    i100ms_counter ++;
+    if(i100ms_counter >= 10){
+        flag_100ms = 1;
+        i100ms_counter = 0;
+    }
 }
