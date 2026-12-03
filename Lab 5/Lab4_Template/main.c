@@ -56,6 +56,7 @@ uint16_t desiredHeading;
 uint8_t onOff = 0;
 float leftDs, rightDs; //desired speeds
 float leftDist, rightDist;
+float deltaLeftDist, deltaRightDist;
 float leftErr, rightErr;
 float leftErrSum, rightErrSum;
 float leftVC, rightVC;
@@ -64,7 +65,7 @@ int8_t pitch;
 float currentDirection;
 float ki = 0.005;
 float speedDiff;
-float kp = 1;
+float kp = 0.1;
 int16_t leftVCpwm, rightVCpwm;
 float leftMDC,rightMDC;
 float C = 0.61084722222; //mm per encoder event
@@ -86,13 +87,12 @@ int main() {    //// Main Function ////
     while(1){
         leftMDC = 2000000/enc_counts_avg_L;
         rightMDC = 2000000/enc_counts_avg_R;
-        leftDist = C*enc_total_events_L;
-        rightDist = C*enc_total_events_R;
+        
         
         pitch = readCompassPitch();
         desiredSpeed = (pitch*50) / 45;
         if(!onOff){
-            
+            GPIO_clearPins(GPIOB, GPIO_PIN15 | GPIO_PIN16);
             if(desiredSpeed < 10 & desiredSpeed > -10){
                 accelZ = readAccelZ();
                 
@@ -104,6 +104,7 @@ int main() {    //// Main Function ////
                         GPIO_setPins(GPIOB, GPIO_PIN27);
                         GPIO_clearPins(GPIOB, GPIO_PIN26);
                         delay_cycles(32e6); // 1s wait
+                        
                     }
                 }
             }
@@ -120,6 +121,7 @@ int main() {    //// Main Function ////
                         GPIO_setPins(GPIOB, GPIO_PIN26);
                         GPIO_clearPins(GPIOB, GPIO_PIN27);
                         delay_cycles(32e6);
+                        
                     }
                     
                 }
@@ -127,27 +129,38 @@ int main() {    //// Main Function ////
         
             if(flag_100ms){
                 flag_100ms = 0;
-                pitch = readCompassPitch();
+                
+                if( pitch - readCompassPitch() < 20 | (pitch - readCompassPitch()) > -20 ) pitch = readCompassPitch();
                 desiredSpeed = (pitch*50) / 45;
                 if(desiredSpeed < 5 & desiredSpeed > -5) desiredSpeed = 0;
                 if(desiredSpeed > 50) desiredSpeed = 50;
                 if(desiredSpeed < -50) desiredSpeed = -50;
                 
-                uint16_t desiredHeading = readCompassHeading();
-                float deltaTheta = (leftDist - rightDist)*360/(2*3.1415*149); //finds change in heading from wheel distance difference
+                uint16_t desiredHeading = readCompassHeading(); // 0 - 3599
+                float deltaTheta = (deltaLeftDist - deltaRightDist)*360/(2*3.1415*149); //finds change in heading from wheel distance difference
+                
                 
                 currentDirection += deltaTheta;
                 if(currentDirection < 0) currentDirection +=360;
                 if(currentDirection > 360) currentDirection -= 360;
-                printf("heading: %u\tcurrentDirection: %f \n",desiredHeading,currentDirection);
-                //implement Kp
-                speedDiff = (desiredHeading - currentDirection)*kp; //error * kp, ccw direction
-                // left wheel speed control
-                leftDs = desiredSpeed;
                 
-                if(leftDs < -90) leftDs = -90;
-                if(leftDs > -10 & leftDs < 10) leftDs = 0;
-                if(leftDs > 90) leftDs = 90;
+                printf("heading: %u\tcurrentDirection: %f\tdeltaRight:%f spDif: %f\n",desiredHeading,currentDirection,deltaRightDist,speedDiff);
+                //implement Kp
+                int16_t error = desiredHeading - currentDirection*10;
+                if(error < -1800) error = 1800;
+                if (error > 1800) error = -1800;
+                speedDiff = (error)*kp; //error * kp, ccw direction
+                if(speedDiff < -20) speedDiff = -20;
+                if(speedDiff > 20) speedDiff = 20;
+                // left wheel speed control
+                leftDs = desiredSpeed + speedDiff;
+                
+                
+                
+                deltaLeftDist = C*enc_total_events_L - leftDist;
+                leftDist = C*enc_total_events_L;
+                if(leftDs < 0) deltaLeftDist = -deltaLeftDist;
+                
                 if(leftDs<0){
                     GPIO_setPins(GPIOB, GPIO_PIN8);
                     leftDs = -leftDs;
@@ -171,10 +184,12 @@ int main() {    //// Main Function ////
                 Timers_setCCRValue(TIMG8, TIMER_CCR_CCR1, leftVCpwm);
                 
                 // Right wheel speed control
-                rightDs = desiredSpeed;
-                if(rightDs < -90) rightDs = -90;
-                if(rightDs > -10 & rightDs < 10) rightDs = 0;
-                if(rightDs > 90) rightDs = 90;
+                rightDs = desiredSpeed - speedDiff;
+                
+                
+                deltaRightDist = C*enc_total_events_R - rightDist;
+                rightDist = C*enc_total_events_R;
+                if(rightDs < 0) deltaRightDist = -deltaRightDist;
 
                 if(rightDs<0){
                     GPIO_setPins(GPIOB, GPIO_PIN0);
