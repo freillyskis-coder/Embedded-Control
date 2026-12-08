@@ -1,0 +1,15 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "TemplateProject",
+            "type": "ccs-debug",
+            "request": "launch",
+            "projectInfo": {
+                "name": "TemplateProject",
+                "resourceId": "/TemplateProject"
+            },
+            "targetConfig": "targetConfigs/MSPM0G3507.ccxml"
+        }
+    ]
+}
