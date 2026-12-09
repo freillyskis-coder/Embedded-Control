@@ -116,19 +116,18 @@ void timerInit(){
     tim.period = 799;
     Timers_initTimer(TIMG8, &tim);
     
-    Timers_CompareConfig leftPWM;
+    Timers_CompareConfig config;
     config.ccrn = TIMER_CCR_CCR1;
     config.action = TIMER_CCR_ACTION_ZERO_SET | TIMER_CCR_ACTION_UPCOMPARE_CLEAR;
     config.value = 200; //initial value
     config.invertOutput = 0;
-    Timers_initCompare(TIMG8, &leftPWM);
+    Timers_initCompare(TIMG8, &config);
     
-    Timers_CompareConfig rightPWM;
     config.ccrn = TIMER_CCR_CCR0;
     config.action = TIMER_CCR_ACTION_ZERO_SET | TIMER_CCR_ACTION_UPCOMPARE_CLEAR;
     config.value = 200; //initial value
     config.invertOutput = 0;
-    Timers_initCompare(TIMG8, &leftPWM);
+    Timers_initCompare(TIMG8, &config);
     
     Timers_startTimer(TIMG8);
     
