@@ -101,7 +101,7 @@ int main() {      /// Main Function ///
             GPIO_clearPins(GPIOB, GPIO_PIN15 | GPIO_PIN16);
         }
 
-        printf("command: %u%u%u tankTurn: %u \tfastMode: %u\n", (command >> 2) & 1u, (command >> 1) & 1u, command & 1u,tankTurn, fastMode);
+        printf("command: %u%u%u tankTurn: %u \tfastMode: %u\tleftPWM: %u\trightPWM: %u\t\n", (command >> 2) & 1u, (command >> 1) & 1u, command & 1u,tankTurn, fastMode,leftPWM, rightPWM);
         
         delay_cycles(320000);
     }
